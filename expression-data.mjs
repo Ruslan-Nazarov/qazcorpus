@@ -103,7 +103,7 @@ export const relatedForms={
  const parts=(spec||surface+":root").split(" ").map(x=>{const [piece,tag]=x.split(":");const [label,desc,topic]=tagInfo[tag];return {piece,tag,label,desc,topic}});
  return [surface,{surface,pos,lemma,meaning,parts,status:spec?"editorial_segmentation":"lexical_unit_not_further_segmented",topics:[...new Set(parts.map(p=>p.topic))]}]
  }));
- for(const [surface,x] of Object.entries(lexicon))if(!forms[surface])forms[surface]=x.parts.map(p=>[p.piece,p.label,p.tag==="root"?x.meaning:p.desc]);
+ for(const [surface,x] of Object.entries(lexicon))if(!forms[surface]&&x.status==="editorial_segmentation")forms[surface]=x.parts.map(p=>[p.piece,p.label,p.tag==="root"?x.meaning:p.desc]);
  // Explicit source-linked construction study for each variant, aligned by the stable study/variant order.
  const enrich=[
  [["Я смотрю на окно.","қарап отырмын","Взгляд — основное действие; отырмын выражает его протекание. Терезеге задаёт предмет взгляда.","kk.verb.progress kk.noun.dat","терезе қара","Мен|қарап отырмын|кто смотрит;терезеге|қарап|предмет взгляда;қарап|отырмын|протекание"],["Я стою и смотрю на окно.","қарап тұрмын","Замена отыр на тұр может передать положение тела; это не обязательная буквальная интерпретация вспомогательного.","kk.verb.auxState kk.verb.progress","тұр қара","терезеге|қарап|предмет взгляда;қарап|тұрмын|протекание"],["Я смотрю через окно.","терезеден қарап","Исходный падеж показывает путь взгляда вместо конечного предмета.","kk.noun.abl kk.syntax.valency","терезе қара","терезеден|қарап|путь взгляда;қарап|отырмын|протекание"]],
@@ -127,3 +127,45 @@ export const relatedForms={
  Object.assign(studies[i].v[j],{ru,focus,explanation,topics:topics.split(" "),terms:terms.split(" "),links:links.split(";").map(l=>l.split("|")),status:"editorial_review_pending"});
  }
  export const morphologyTags=tagInfo;
+
+ // Paradigms are editorial examples, selected by the actual word rather than a generic table.
+ const caseRows=(stem,end)=>["Именительный","Родительный","Дательный","Винительный","Местный","Исходный","Творительный"].map((n,i)=>[n,stem,end[i]]);
+ const pastRows=(stem,t,back)=>["Мен","Сен","Сіз","Ол","Біз","Сендер","Сіздер","Олар"].map((n,i)=>[n,stem,t+[ "м","ң",back?"ңыз":"ңіз","",back?"қ":"к",back?"ңдар":"ңдер",back?"ңыздар":"ңіздер",""][i]]);
+ const presentRows=(stem,t,back)=>["Мен","Сен","Сіз","Ол","Біз","Сендер","Сіздер","Олар"].map((n,i)=>[n,stem,t+(back?["мын","сың","сыз","ды","мыз","сыңдар","сыздар","ды"]:["мін","сің","сіз","ді","міз","сіңдер","сіздер","ді"])[i]]);
+ const wishRows=(stem,t,back)=>["Менің","Сенің","Сіздің","Оның","Біздің"].map((n,i)=>[n,stem+t,(back?["м","ң","ңыз","сы","мыз"]:["м","ң","ңіз","сі","міз"])[i]]);
+ for(const [word,stem,end] of [
+ ["терезеден","терезе",["","нің","ге","ні","де","ден","мен"]],
+ ["нәрсені","нәрсе",["","нің","ге","ні","де","ден","мен"]],
+ ["сөзбен","сөз",["","дің","ге","ді","де","ден","бен"]],
+ ["жерде","жер",["","дің","ге","ді","де","ден","мен"]],
+ ["кезде","кез",["","дің","ге","ді","де","ден","бен"]],
+ ["әділетсіздікке","әділетсіздік",["","тің","ке","ті","те","тен","пен"]],
+ ["сұрақтар","сұрақтар",["","дың","ға","ды","да","дан","мен"]],
+ ["адамдар","адамдар",["","дың","ға","ды","да","дан","мен"]]
+ ])paradigms[word]={title:"Склонение · "+stem,rows:caseRows(stem,end)};
+ for(const [word,stem,t,back] of [
+ ["шаршадым","шарша","ды",true],["бастадым","баста","ды",true],["қайттым","қайт","ты",true],["болдым","бол","ды",true],["келді","кел","ді",false],["істедім","істе","ді",false],["едім","е","ді",false]
+ ])paradigms[word]={title:"Спряжение · прошедшее время",rows:pastRows(stem,t,back)};
+ for(const [word,stem,t,back] of [
+ ["қуанамын","қуан","а",true],["қорқамын","қорқ","а",true],["келемін","кел","е",false],["келеді","кел","е",false],["көрінеді","көрін","е",false],["көбейеді","көбей","е",false],["ұнайды","ұна","й",true],["білмеймін","білме","й",false],["алмаймын","алма","й",true],["келмейді","келме","й",false],["туады","ту","а",true]
+ ])paradigms[word]={title:"Спряжение · настояще-будущая форма",rows:presentRows(stem,t,back)};
+ for(const [word,stem,t,back] of [["істегім","істе","гі",false],["айырылғым","айырыл","ғы",true]])paradigms[word]={title:"Лицо в конструкции желания · кел",rows:wishRows(stem,t,back)};
+ const positionRows=(stem,back)=>["Мен","Сен","Сіз","Ол","Біз","Сендер","Сіздер","Олар"].map((n,i)=>[n,stem,(back?["мын","сың","сыз","","мыз","сыңдар","сыздар",""]:["мін","сің","сіз","","міз","сіңдер","сіздер",""])[i]]);
+ for(const [word,stem,back] of [["отырмын","отыр",true],["тұрмын","тұр",true],["жүрмін","жүр",false],["тұр","тұр",true]])paradigms[word]={title:"Личное оформление глагола положения",rows:positionRows(stem,back)};
+ const pronCases=["Именительный","Родительный","Дательный","Винительный","Местный","Исходный","Творительный"];
+ for(const [keys,values] of [[["мен","маған"],["мен","менің","маған","мені","менде","менен","менімен"]],[["сен","сені","сенің"],["сен","сенің","саған","сені","сенде","сенен","сенімен"]],[["одан"],["ол","оның","оған","оны","онда","одан","онымен"]],[["бұл","мұны"],["бұл","мұның","бұған","мұны","мұнда","бұдан","мұнымен"]]])for(const key of keys)paradigms[key]={title:"Особые падежные формы местоимения",rows:pronCases.map((n,i)=>[n,values[i],""])};
+ export const classExamples={
+ "kk.verb.converb":{title:"Деепричастные серии (сопоставление на примерах)",rows:[["-(ы/і)п / -п","қара","п"],["-а/-е/-й","бар","а"],["-ғалы/-гелі","кел","гелі"],["отрицательная форма","бар","май"]]},
+ "kk.verb.participle":{title:"Причастные серии (не одна временная парадигма)",rows:[["-ған/-ген","кел","ген"],["-атын/-етін","кел","етін"],["-ар/-ер","кел","ер"]]},
+ "kk.verb.condition":{title:"Условная форма білу",rows:[["Мен","білсе","м"],["Сен","білсе","ң"],["Сіз","білсе","ңіз"],["Ол","білсе",""],["Біз","білсе","к"]]},
+ "kk.verb.neg":{title:"Варианты отрицания",rows:[["-ма","бар","ма"],["-ме","кел","ме"],["-ба","жаз","ба"],["-бе","көзде","ме"],["-па","айт","па"],["-пе","кет","пе"]]},
+ "kk.adj.derivAbs":{title:"Образование признака отсутствия",rows:[["-сыз","су","сыз"],["-сіз","үй","сіз"]]},
+ "kk.noun.poss":{title:"Притяжательные показатели · сұрақ",rows:[["Менің","сұрағ","ым"],["Сенің","сұрағ","ың"],["Сіздің","сұрағ","ыңыз"],["Оның","сұрағ","ы"],["Біздің","сұрағ","ымыз"]]},
+ "kk.noun.plural":{title:"Варианты множественного числа",rows:[["-лар","бала","лар"],["-лер","үй","лер"],["-дар","адам","дар"],["-дер","күн","дер"],["-тар","сұрақ","тар"],["-тер","мектеп","тер"]]},
+ "kk.adj.degree":{title:"Сравнительная степень",rows:[["-рақ","жылы","рақ"],["-рек","ерте","рек"],["-ырақ","ұзын","ырақ"],["-ірек","тез","ірек"]]}
+ };
+ // Fix the example for -бе; distinct phonetic variants.
+ classExamples["kk.verb.neg"].rows[3]=["-бе","сен","бе"];
+ for(const [word,entry] of Object.entries(lexicon)){
+  if(!relatedForms[word]){const t=entry.parts.find(p=>["dat","acc","gen","loc","abl","ins","pl","past","conv","part","neg","cond"].includes(p.tag));const feature=t&&({dat:"Case=Dat",acc:"Case=Acc",gen:"Case=Gen",loc:"Case=Loc",abl:"Case=Abl",ins:"Case=Ins",pl:"Number=Plur",past:"Tense=Past",conv:"VerbForm=Conv",part:"VerbForm=Part",neg:"Polarity=Neg",cond:"Mood=Cnd"})[t.tag];if(feature)relatedForms[word]={feature,label:"Другие употребления: "+t.label,topic:t.topic}}
+ }
