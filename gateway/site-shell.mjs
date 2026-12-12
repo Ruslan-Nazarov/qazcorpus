@@ -32,7 +32,7 @@ main.wrap{padding-top:30px!important;padding-bottom:56px!important}
 .workspace-inner .sentence button.active{background:var(--gold);color:var(--ink)}
 .workspace-inner .sentence button{padding:4px 6px;border:0;line-height:1.3}
 .workspace-inner .switch input:checked{background:#007a96}
-.workspace-inner #study{background:var(--blue);border:0;padding:clamp(18px,3vw,32px)}
+.workspace-inner #study{background:var(--blue);border:0;padding:clamp(18px,3vw,32px)}.workspace-inner #study .panel{background:var(--white)}
 .workspace-inner #study .tag,.workspace-inner #study small{color:#203c44}
 .workspace-inner #word{background:#fffdf8;border-top:5px solid var(--gold)}
 .workspace-inner #extra{border-top:5px solid var(--blue)}
@@ -81,7 +81,7 @@ export function shellPage(original, page, kind){
  }else{
   p=p.replace(/<nav class="row" aria-label="Разделы">[\s\S]*?<\/nav><h1 id="heading"><\/h1>/,title("heading","")+'<div class="tools-strip">'+toolLink+'</div>');
   p=p.replace('history.replaceState(null,"","#"+name);','history.replaceState(null,"","#"+name);const section=({literacy:"practice",culture:"culture",lab:"research",ai:"resources"})[name];$("legacy-tools").href="./index.html?tools=1#"+section;document.querySelectorAll("[data-section]").forEach(a=>{if(a.dataset.section===section)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});');
-  p=p.replace('const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab)choose(d.tab);','const b=e.target.closest("button,a[data-tab]");if(!b)return;const d=b.dataset;if(d.tab){e.preventDefault();choose(d.tab);window.scrollTo(0,0)}');
+  p=p.replace('const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab)choose(d.tab);','const b=e.target.closest("button,a[data-tab]");if(!b)return;const d=b.dataset;if(d.tab){e.preventDefault();choose(d.tab);document.getElementById("nav").classList.remove("open");document.getElementById("menu").setAttribute("aria-expanded","false");window.scrollTo(0,0)}');
   p=p.replace('choose(location.hash.slice(1)||"literacy");','window.addEventListener("hashchange",()=>choose(location.hash.slice(1)||"literacy"));choose(location.hash.slice(1)||"literacy");');
   p=p.replace('href="./index.html#research"','href="./index.html?tools=1#research"');
  }

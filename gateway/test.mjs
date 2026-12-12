@@ -37,7 +37,7 @@ test("sentence-led research data and publication",async()=>{
  const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
  new Script(script.replace(/^\s*import[^;]+;/gm,""),{filename:"expression-ui.js"});
  assert.ok(html.includes('id="compare" type="checkbox"'));assert.ok(!html.includes('id="compare" type="checkbox" checked'));
- assert.ok(readFileSync(new URL("./public/index.html",import.meta.url),"utf8").includes('a.href="./expression.html"'));
+ const home=readFileSync(new URL("./public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="./expression.html"'));assert.ok(!home.includes("data-expression-entry"));assert.ok(!home.includes("data-research-workspace"));assert.ok(html.includes('class="wrap mast"'));assert.ok(html.includes('--blue:#70c7db;--gold:#f5c333'));
  assert.ok(readFileSync(new URL("./public/expression-data.mjs",import.meta.url),"utf8").includes("export const studies"));
 });
 

@@ -26,8 +26,8 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,"http://local
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({headless:true});
 try{for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
- const page=await browser.newPage({viewport}),errors=[];await page.route("**/*",route=>{const url=new URL(route.request().url());return url.hostname==="127.0.0.1"?route.continue():route.abort()});page.on("pageerror",e=>errors.push(e.message));
- await page.goto("http://127.0.0.1:"+server.address().port+"/expression.html");await page.locator("#study .sentence button").first().waitFor();
+ const page=await browser.newPage({viewport}),errors=[];const navigateTab=async tab=>{if(viewport.width<650&&!(await page.locator("#nav").isVisible()))await page.locator("#menu").click();await page.locator("[data-tab=\'"+tab+"\']").click()};await page.route("**/*",route=>{const url=new URL(route.request().url());return url.hostname==="127.0.0.1"?route.continue():route.abort()});page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("http://127.0.0.1:"+server.address().port+"/index.html#nature");await page.waitForURL("**/expression.html");assert.equal(await page.locator("header .brand").count(),1);assert.equal(await page.locator("#section-title").innerText(),"Природа языка");assert.equal(await page.locator("#study").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(112, 199, 219)");await page.locator("#study .sentence button").first().waitFor();
  assert.equal(await page.locator("#examples option").count(),15);assert.equal(await page.locator("#compare").isChecked(),false);
  for(let i=0;i<15;i++){
  await page.locator("#examples").selectOption(String(i));
@@ -58,16 +58,16 @@ try{for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  await page.locator("#saved [data-visit]").first().click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  assert.deepEqual(errors,[]);console.log("EXPRESSION BROWSER PASS",viewport.width,"15 studies, corpus, history, morphology, favorites");
- await page.goto("http://127.0.0.1:"+server.address().port+"/research-workspace.html#literacy");
+ await page.goto("http://127.0.0.1:"+server.address().port+"/index.html#practice");await page.waitForURL("**/research-workspace.html#literacy");assert.equal(await page.locator("header .brand").count(),1);
  await page.locator("#check").click();assert.ok((await page.locator("#check-result").innerText()).includes("мектепке"));
  await page.locator("[data-fix]").first().click();assert.ok((await page.locator("#owntext").inputValue()).includes("мектепке"));
  assert.equal(await page.locator(".case-list [data-case]").count(),12);for(const b of await page.locator(".case-list [data-case]").all()){await b.click();assert.ok(await page.locator("#case .sentence button").count()>0);await page.locator("#case [data-piece]").first().click();assert.ok((await page.locator("#case-note").innerText()).length>10)}
- await page.locator("[data-tab='culture']").click();await page.locator("#reading .sentence").waitFor();assert.equal(await page.locator("[data-culture]").count(),12);for(const b of await page.locator("[data-culture]").all()){await b.click();await page.locator("#reading .sentence").waitFor();assert.ok(await page.locator("#reading .sentence button").count()>0)}
+ await navigateTab("culture");await page.locator("#reading .sentence").waitFor();assert.equal(await page.locator("[data-culture]").count(),12);for(const b of await page.locator("[data-culture]").all()){await b.click();await page.locator("#reading .sentence").waitFor();assert.ok(await page.locator("#reading .sentence button").count()>0)}
  await page.locator("#reading .sentence button").first().click();assert.equal(await page.locator("#reading #word").isVisible(),true);
- await page.locator("[data-tab='lab']").click();await page.locator("#lab-form button.primary").click();await page.locator("#export-json").waitFor();assert.ok((await page.locator("#result").innerText()).includes("8440"));
+ await navigateTab("lab");await page.locator("#lab-form button.primary").click();await page.locator("#export-json").waitFor();assert.ok((await page.locator("#result").innerText()).includes("8440"));
  await page.locator("#result [data-context]").first().click();await page.locator("#result .sentence").first().waitFor();
- await page.locator("[data-tab='ai']").click();await page.locator("#ai-id option").first().waitFor({state:"attached"});await page.locator("#ai-get").click();await page.locator("#ai-export:not([disabled])").waitFor();assert.ok((await page.locator("#ai-output").innerText()).includes("expression-1"));
+ await navigateTab("ai");await page.locator("#ai-id option").first().waitFor({state:"attached"});await page.locator("#ai-get").click();await page.locator("#ai-export:not([disabled])").waitFor();assert.ok((await page.locator("#ai-output").innerText()).includes("expression-1"));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  assert.deepEqual(errors,[]);console.log("RESEARCH WORKSPACE PASS",viewport.width,"literacy, culture, laboratory, machine knowledge");
- await page.close();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/index.html");await page.locator(".mosaic .nature").click();await page.waitForURL("**/expression.html");await page.locator("#study .sentence button").first().waitFor();await page.locator("#legacy-tools").click();await page.waitForURL("**/index.html?tools=1#nature");assert.equal(await page.locator("#app").isVisible(),true);console.log("SITE SHELL PASS",viewport.width,"home navigation, primary sections, original palette, legacy fallback");await page.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r))}
