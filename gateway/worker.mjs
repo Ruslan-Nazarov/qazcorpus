@@ -4,10 +4,23 @@ import {registry,parallelTool,sourcesTool,searchParallelSnapshot} from "./extern
 import {dictionaryTool,lookupDictionary} from "./dictionary.mjs";
 import {nerTool,searchNER} from "./ner.mjs";
 import {officialInventory} from "./official-inventory.mjs";
+import {makeMorphology,morphologyTools} from "./morphology.mjs";
+const modelCache=new Map();
+const morph=(mode,args,env,origin)=>makeMorphology(async mode=>{
+ const key=origin+":"+mode;if(!modelCache.has(key))modelCache.set(key,(async()=>{
+  const {init,readTransducer,wasm}=await import("./morph-runtime.mjs");await init(wasm);
+  const fetchAsset=path=>env.ASSETS.fetch(new Request(origin+"/morphology/"+path));
+  const r=await fetchAsset("manifest.json");if(!r.ok)throw Error("Manifest unavailable");const source=await r.json();
+  const m=source.models[mode],b=await fetchAsset(m.file);if(!b.ok)throw Error("Model unavailable");
+  const bytes=new Uint8Array(await b.arrayBuffer());if(bytes.length!==m.bytes)throw Error("Model length mismatch");
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");if(hash!==m.sha256)throw Error("Model hash mismatch");
+  return {transducer:readTransducer(bytes),source};
+ })().catch(e=>{modelCache.delete(key);throw e}));return modelCache.get(key);
+})(mode,args);
 const core=makeCore(data),versions=["2025-11-25","2025-06-18","2025-03-26"];
-const externalTools=[parallelTool,sourcesTool,dictionaryTool,nerTool];
-async function invoke(name,args,env,origin){if(name==="search_named_entities")return searchNER(args,env.ASSETS,origin);if(name==="lookup_dictionary")return lookupDictionary(args,env.ASSETS,origin);if(name==="search_parallel")return searchParallelSnapshot(args,env.ASSETS,origin);if(name==="list_data_sources"){if(!args||Object.keys(args).length)throw Object.assign(new Error("No arguments"),{status:400});return {sources:registry,localSources:[core.catalogue().corpus,core.catalogue().editorial],officialInventory,inventoryNote:"22 menu subcorpora + 1 announced subcorpus; 20 tools. Catalogue entries do not establish live machine access.",readOnly:true}}if(name==="get_source"&&args&&Object.keys(args).length===1){const source=[...registry,...officialInventory].find(x=>x.id===args.id);if(source)return {source,readOnly:true}}return core.call(name,args)}
-const routes={"/api/v1/observations":"get_form_observations","/api/v1/entities":"search_named_entities","/api/v1/dictionary":"lookup_dictionary","/api/v1/parallel":"search_parallel","/api/v1/sources":"list_data_sources","/api/v1/catalogue":"get_catalogue","/api/v1/search":"search_corpus","/api/v1/context":"get_context","/api/v1/sentence":"get_sentence_analysis","/api/v1/word":"get_word_analysis","/api/v1/grammar":"get_grammar_concept","/api/v1/stats":"get_statistics","/api/v1/source":"get_source"};
+const externalTools=[parallelTool,sourcesTool,dictionaryTool,nerTool,...morphologyTools];
+async function invoke(name,args,env,origin){if(name==="analyze_morphology")return morph("analyze",args,env,origin);if(name==="generate_morphology")return morph("generate",args,env,origin);if(name==="search_named_entities")return searchNER(args,env.ASSETS,origin);if(name==="lookup_dictionary")return lookupDictionary(args,env.ASSETS,origin);if(name==="search_parallel")return searchParallelSnapshot(args,env.ASSETS,origin);if(name==="list_data_sources"){if(!args||Object.keys(args).length)throw Object.assign(new Error("No arguments"),{status:400});return {sources:registry,localSources:[core.catalogue().corpus,core.catalogue().editorial],officialInventory,inventoryNote:"22 menu subcorpora + 1 announced subcorpus; 20 tools. Catalogue entries do not establish live machine access.",readOnly:true}}if(name==="get_source"&&args&&Object.keys(args).length===1){const source=[...registry,...officialInventory].find(x=>x.id===args.id);if(source)return {source,readOnly:true}}return core.call(name,args)}
+const routes={"/api/v1/morphology/analyze":"analyze_morphology","/api/v1/morphology/generate":"generate_morphology","/api/v1/observations":"get_form_observations","/api/v1/entities":"search_named_entities","/api/v1/dictionary":"lookup_dictionary","/api/v1/parallel":"search_parallel","/api/v1/sources":"list_data_sources","/api/v1/catalogue":"get_catalogue","/api/v1/search":"search_corpus","/api/v1/context":"get_context","/api/v1/sentence":"get_sentence_analysis","/api/v1/word":"get_word_analysis","/api/v1/grammar":"get_grammar_concept","/api/v1/stats":"get_statistics","/api/v1/source":"get_source"};
 const response=(data,status=200,headers={})=>new Response(data===null?null:JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const error=(id,code,message)=>({jsonrpc:"2.0",id:id??null,error:{code,message}});
 const result=(id,value)=>({jsonrpc:"2.0",id,result:value});
