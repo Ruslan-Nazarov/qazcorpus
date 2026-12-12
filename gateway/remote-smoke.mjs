@@ -23,6 +23,10 @@ try{
  }
  if(names.includes("lookup_dictionary")){const d=await compare("lookup_dictionary",{word:"кітап"},"/api/v1/dictionary");assert.ok(d.total>0&&d.entries[0].historyUrl);console.log("LIVE dictionary",JSON.stringify(d.coverage));}
  assert.ok(names.includes("lookup_dictionary")&&names.includes("search_named_entities")&&names.includes("search_parallel"));const n=await compare("search_named_entities",{q:"LOCATION",mode:"entity",limit:2},"/api/v1/entities");assert.ok(n.total>0&&n.results.some(x=>x.tokens.some(t=>t[1].endsWith("LOCATION"))));const inventory=await compare("list_data_sources",{},"/api/v1/sources");assert.equal(inventory.officialInventory.length,43);console.log("LIVE KazNERD",JSON.stringify(n.coverage));
+ assert.ok(names.includes("get_form_observations"),"Stage 4 tool missing");
+ const obs=await compare("get_form_observations",{q:"кітап",mode:"lemma"},"/api/v1/observations");assert.equal(obs.status,"attested");assert.ok(obs.matchedTokens>0);assert.ok(obs.observations.every(x=>x.examples.length>0));
+ const absent=await compare("get_form_observations",{q:"zzzznotkazakh",mode:"form"},"/api/v1/observations");assert.equal(absent.status,"not_attested");assert.equal(absent.matchedTokens,0);
+ const page=await fetch(new URL("/gateway.html",base));assert.equal(page.status,200);assert.ok((await page.text()).includes('id="obsform"'),"Stage 4 UI missing");
  const c=await compare("get_catalogue",{},"/api/v1/catalogue");assert.equal(c.scope.sentences,1078);assert.equal(c.editorial.cards,614);
  const x=await compare("search_corpus",{q:"кітап"},"/api/v1/search");assert.ok(x.total>0);
  const y=await compare("search_corpus",{pos:"VERB",feature:"Case=Dat"},"/api/v1/search");
