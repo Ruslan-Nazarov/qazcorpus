@@ -1,6 +1,9 @@
 // Source adapters: fixed allowlisted upstream, no arbitrary URL or scraping.
 import {dictionarySource} from "./dictionary.mjs";
-export const registry=[dictionarySource,
+import {nerSource} from "./ner.mjs";
+export const registry=[dictionarySource,nerSource,
+ {id:"issai-ksc",title:"ISSAI Kazakh Speech Corpus / SLR102",status:"storage_required",type:"speech",url:"https://openslr.org/102/",licence:"CC BY 4.0",access:"19 GB speech, transcripts and metadata archive; separate storage/selection required, not imported"},
+ {id:"issai-ksc2",title:"ISSAI Kazakh Speech Corpus 2",status:"storage_required",type:"speech",url:"https://issai.nu.edu.kz/kz-speech-corpus/",licence:"CC BY 4.0",access:"Large multipart download; no audio imported or claimed"},
  {id:"apertium-kaz",title:"Apertium Kazakh",status:"candidate",type:"morphological_analyzer",url:"https://github.com/apertium/apertium-kaz",licence:"GPL-3.0",access:"Open code and linguistic data; runtime integration and licence review pending"},
  {id:"tatoeba",title:"Tatoeba",status:"snapshot_adapter",type:"parallel",languages:["kaz","rus","eng","tur","kir","uzb"],url:"https://tatoeba.org/en/downloads",api:"https://api.tatoeba.org/v1/sentences",documentation:"https://api.tatoeba.org/",licence:"Per record: CC BY 2.0 FR or CC0",access:"Official downloadable language and direct-link exports; API documented but Worker upstream unavailable at first test",scope:"Attributed community-contributed sentences and direct translation links, no morphological annotation. Search published export snapshot."},
  {id:"kazparc",title:"ISSAI KazParC",status:"access_required",type:"parallel",url:"https://huggingface.co/datasets/issai/kazparc",licence:"CC BY 4.0 stated by authors",evidence:"https://issai.nu.edu.kz/2024/07/01/kazparc-kazakh-parallel-corpus-for-machine-translation/",access:"Dataset terms must be accepted by account owner; no bypass"},

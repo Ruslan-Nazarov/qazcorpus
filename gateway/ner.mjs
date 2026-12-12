@@ -1,0 +1,14 @@
+export const nerSource={id:"kaznerd",title:"ISSAI KazNERD",type:"named_entity_corpus",status:"snapshot_adapter",url:"https://github.com/IS2AI/KazNERD",licence:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",scope:"Pinned test split; television news; manually labelled named entities (IOB2); not complete corpus",access:"Open published CoNLL dataset"};
+export const nerTool={name:"search_named_entities",description:"Search the imported KazNERD test split by exact token or entity class (e.g. LOCATION). Source tokens/IOB2 labels, counts, source IDs; no inference of entities in arbitrary new text.",inputSchema:{type:"object",properties:{q:{type:"string",minLength:1,maxLength:120},mode:{enum:["token","entity"]},limit:{type:"integer",minimum:1,maximum:10}},required:["q"],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}};
+const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
+export async function searchNER(p,assets,origin){
+ if(!p||typeof p!=="object"||Array.isArray(p)||Object.keys(p).some(k=>!Object.hasOwn(nerTool.inputSchema.properties,k)))fail("Invalid arguments");
+ const q=typeof p.q==="string"?p.q.trim().normalize("NFC"):"",mode=p.mode||"token",limit=p.limit===undefined?5:Number(p.limit);
+ if(!q||q.length>120||!["token","entity"].includes(mode)||!Number.isInteger(limit)||limit<1||limit>10)fail("Invalid query, mode or limit");
+ const key=mode+":"+q.toLowerCase(),d=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))),shard=d[0].toString(16).padStart(2,"0");
+ async function read(path){const r=await assets.fetch(new Request(new URL("/data/ner/"+path,origin)));if(!r.ok)fail("KazNERD snapshot unavailable",503);return r.json()}
+ const [manifest,index]=await Promise.all([read("manifest.json"),read("index-"+shard+".json")]);
+ const hit=Object.hasOwn(index,key)?index[key]:{total:0,ids:[]},ids=hit.ids.slice(0,limit),chunks=[...new Set(ids.map(i=>Math.floor(i/manifest.chunkSize)))],loaded=new Map(await Promise.all(chunks.map(async i=>[i,await read("rows-"+i+".json")])));
+ const results=ids.map(i=>{const row=loaded.get(Math.floor(i/manifest.chunkSize))[i%manifest.chunkSize];return {...row,text:row.tokens.map(x=>x[0]).join(" "),textKind:"token_joined",source:{id:"kaznerd",revision:manifest.revision,split:manifest.split,recordId:row.id,url:manifest.sourceUrl,license:manifest.license,licenseUrl:manifest.licenseUrl,citation:manifest.citation}}});
+ return {source:nerSource,query:{q,mode,limit},snapshotFetchedAt:manifest.snapshotFetchedAt,coverage:{sentences:manifest.sentences,tokenUnits:manifest.tokenUnits,labels:manifest.labels,split:manifest.split,genre:manifest.genre},total:hit.total,returned:results.length,results,limitation:manifest.limitations.join("; ")};
+}

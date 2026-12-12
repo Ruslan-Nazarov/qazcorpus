@@ -5,7 +5,7 @@ const base="https://qazcorpus.papanda-runaz.workers.dev";
 const get=async(path,params={})=>{const u=new URL(path,base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await fetch(u,{signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);return r.json()};
 const client=new Client({name:"qazcorpus-acceptance",version:"1.0.0"});
 const transport=new StreamableHTTPClientTransport(new URL("/mcp",base));
-const health=await get("/api/health");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
+let health;for(let i=0;i<24;i++){health=await get("/api/health");if(health.gatewayVersion==="0.4.0")break;console.log("Waiting for deployment",health.gatewayVersion);await new Promise(r=>setTimeout(r,8000))}assert.equal(health.gatewayVersion,"0.4.0","Expected new Worker deployment");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
 try{
  await client.connect(transport);
  console.log("LIVE MCP initialized",JSON.stringify(client.getServerVersion()));
@@ -22,6 +22,7 @@ try{
   assert.deepEqual(actual,expected);console.log("MCP/API equal",name,JSON.stringify(args),actual.total??actual.scope?.sentences??actual.sentence?.id??actual.topic?.id??actual.card?.tokenId??actual.source?.id??"OK");return actual;
  }
  if(names.includes("lookup_dictionary")){const d=await compare("lookup_dictionary",{word:"кітап"},"/api/v1/dictionary");assert.ok(d.total>0&&d.entries[0].historyUrl);console.log("LIVE dictionary",JSON.stringify(d.coverage));}
+ assert.ok(names.includes("lookup_dictionary")&&names.includes("search_named_entities")&&names.includes("search_parallel"));const n=await compare("search_named_entities",{q:"LOCATION",mode:"entity",limit:2},"/api/v1/entities");assert.ok(n.total>0&&n.results.some(x=>x.tokens.some(t=>t[1].endsWith("LOCATION"))));const inventory=await compare("list_data_sources",{},"/api/v1/sources");assert.equal(inventory.officialInventory.length,43);console.log("LIVE KazNERD",JSON.stringify(n.coverage));
  const c=await compare("get_catalogue",{},"/api/v1/catalogue");assert.equal(c.scope.sentences,1078);assert.equal(c.editorial.cards,614);
  const x=await compare("search_corpus",{q:"кітап"},"/api/v1/search");assert.ok(x.total>0);
  const y=await compare("search_corpus",{pos:"VERB",feature:"Case=Dat"},"/api/v1/search");
