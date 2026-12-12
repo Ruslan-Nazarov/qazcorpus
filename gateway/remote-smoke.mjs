@@ -5,7 +5,7 @@ const base="https://qazcorpus.papanda-runaz.workers.dev";
 const get=async(path,params={})=>{const u=new URL(path,base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await fetch(u,{signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);return r.json()};
 const client=new Client({name:"qazcorpus-acceptance",version:"1.0.0"});
 const transport=new StreamableHTTPClientTransport(new URL("/mcp",base));
-let health;for(let i=0;i<24;i++){health=await get("/api/health");if(health.gatewayVersion==="0.4.0")break;console.log("Waiting for deployment",health.gatewayVersion);await new Promise(r=>setTimeout(r,8000))}assert.equal(health.gatewayVersion,"0.4.0","Expected new Worker deployment");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
+let health;for(let i=0;i<24;i++){health=await get("/api/health");if(health.gatewayVersion==="0.5.0")break;console.log("Waiting for deployment",health.gatewayVersion);await new Promise(r=>setTimeout(r,8000))}assert.equal(health.gatewayVersion,"0.5.0","Expected new Worker deployment");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
 try{
  await client.connect(transport);
  console.log("LIVE MCP initialized",JSON.stringify(client.getServerVersion()));
@@ -36,6 +36,14 @@ try{
  await compare("get_grammar_concept",{id:"kk.noun.dat"},"/api/v1/grammar");
  await compare("get_statistics",{q:"кітап"},"/api/v1/stats");
  await compare("get_source",{id:"ud-kk-ktb-r2.18"},"/api/v1/source");
+ assert.ok(names.includes("analyze_morphology")&&names.includes("generate_morphology"));
+ const samples=[["кітаптар","кітап<n><pl><nom>"],["кітаптарға","кітап<n><pl><dat>"]];
+ for(const [form,lexical] of samples){const a=await compare("analyze_morphology",{q:form},"/api/v1/morphology/analyze");assert.ok(a.results.some(x=>x.output===lexical),JSON.stringify(a));const g=await compare("generate_morphology",{q:lexical},"/api/v1/morphology/generate");assert.ok(g.results.some(x=>x.output===form),JSON.stringify(g));console.log("LIVE HFST roundtrip",form,lexical,JSON.stringify(a.results),JSON.stringify(g.results))}
+ const unknown=await compare("analyze_morphology",{q:"zzzznotkazakh"},"/api/v1/morphology/analyze");assert.equal(unknown.results.length,0);
+ const invalid=await fetch(new URL("/api/v1/morphology/generate?q=invalid",base));assert.equal(invalid.status,400);
+ const ui=await fetch(new URL("/gateway.html",base));assert.ok((await ui.text()).includes('id="morphform"'));
+ const manifest=await get("/morphology/manifest.json");for(const mode of ["analyze","generate"]){const m=manifest.models[mode];assert.ok(m.bytes>0&&/^[a-f0-9]{64}$/.test(m.sha256));const r=await fetch(new URL("/morphology/"+m.file,base));assert.equal(r.status,200);const bytes=await r.arrayBuffer();assert.equal(bytes.byteLength,m.bytes);const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");assert.equal(hash,m.sha256)}
+ console.log("LIVE HFST model hashes verified");
  const bad=await client.callTool({name:"search_corpus",arguments:{}});assert.equal(bad.isError,true);console.log("Invalid query rejected");
  console.log("REMOTE MCP ACCEPTANCE PASSED");
 }finally{await client.close()}
