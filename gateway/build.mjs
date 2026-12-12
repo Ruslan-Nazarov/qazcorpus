@@ -1,0 +1,21 @@
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const html=read("index.html"), grammar=read("grammar-editorial.html");
+const extract=(s,re)=>{const m=s.match(re);if(!m)throw Error("Missing data source");return JSON.parse(m[1])};
+const corpus=extract(html,/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/);
+const editorial=extract(grammar,/<script[^>]*id="knowledge"[^>]*>([\s\S]*?)<\/script>/);
+if(!Array.isArray(corpus)||!corpus.length||!editorial.cards?.length||!editorial.topics?.length)throw Error("Empty data");
+const revision=createHash("sha256").update(JSON.stringify([corpus,editorial])).digest("hex").slice(0,16);
+const data={corpus,editorial:{topics:editorial.topics,sentences:editorial.sentences,cards:editorial.cards,sources:editorial.sources},revision};
+writeFileSync(new URL("./generated.mjs",import.meta.url),"export default "+JSON.stringify(data)+";\n");
+mkdirSync(new URL("./public/",import.meta.url),{recursive:true});
+for(const p of ["corpus-open.html","grammar-editorial.html","nature-explorer-v06.js"])copyFileSync(new URL("../"+p,import.meta.url),new URL("./public/"+p,import.meta.url));
+const old="Поисковое ядро работает в браузере. Локальные HTTP API и MCP испытаны; публичный шлюз и MCP пока не развёрнуты. Внешние источники доступны по ссылкам, автоматическое подключение отключено.";
+if(!html.includes(old)||!html.includes("<h2>API / MCP</h2>"))throw Error("Resources section changed: review integration");
+const cloud=html.replace(old,"Локальные функции сохранены. Откройте шлюз для проверки текущего состояния API и поиска на сервере. Оригинальный корпус пока не подключён.")
+.replace("Іздеу ядросы браузерде жұмыс істейді. Жергілікті HTTP API және MCP сыналды, жалпыға қолжетімді шлюз әлі іске қосылмаған. Сыртқы дереккөздер сілтемелер арқылы ашылады.","API күйін тексеру және серверден іздеу үшін шлюзді ашыңыз. Түпнұсқа корпус әзірге қосылмаған.")
+.replace("<h2>API / MCP</h2>",'<h2>API / MCP</h2><p><a href="/gateway.html" style="color:inherit;text-decoration:underline">Рабочий шлюз · API / MCP ↗</a></p>');
+writeFileSync(new URL("./public/index.html",import.meta.url),cloud);
+copyFileSync(new URL("./gateway.html",import.meta.url),new URL("./public/gateway.html",import.meta.url));
+console.log(JSON.stringify({revision,sentences:corpus.length,tokens:corpus.reduce((n,s)=>n+s.tokens.length,0),topics:editorial.topics.length,cards:editorial.cards.length}));
