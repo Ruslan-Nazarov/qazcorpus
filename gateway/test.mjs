@@ -35,7 +35,7 @@ test("sentence-led research data and publication",async()=>{
  for(const [form,p] of Object.entries(paradigms)){assert.ok(p.rows.length>=4);assert.ok(p.rows.some(r=>r[1]+r[2]===form))}
  const html=readFileSync(new URL("./public/expression.html",import.meta.url),"utf8");
  const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
- new Script(script.replace(/^\s*import[^;]+;/,""),{filename:"expression-ui.js"});
+ new Script(script.replace(/^\s*import[^;]+;/gm,""),{filename:"expression-ui.js"});
  assert.ok(html.includes('id="compare" type="checkbox"'));assert.ok(!html.includes('id="compare" type="checkbox" checked'));
  assert.ok(readFileSync(new URL("./public/index.html",import.meta.url),"utf8").includes('a.href="/expression.html"'));
  assert.ok(readFileSync(new URL("./public/expression-data.mjs",import.meta.url),"utf8").includes("export const studies"));
@@ -54,4 +54,17 @@ test("all sentence-led studies have complete lexical coverage and grounded edito
  for(const [word,e] of Object.entries(lexicon)){assert.ok(e.pos&&e.lemma&&e.meaning&&e.topics.every(t=>topics.has(t)));assert.equal(e.parts.map(p=>p.piece).join(""),word);if(e.status==="editorial_segmentation")assert.ok(forms[word]);}
  for(const [word,p] of Object.entries(paradigms)){assert.ok(lexicon[word]);assert.ok(p.rows.some(r=>r[1]+r[2]===word));}
  for(const id of Object.keys(classExamples))assert.ok(topics.has(id));
+});
+
+test("all 15 studies have verified evidence, dated references and targeted links",async()=>{
+ const {evidenceByStudy,historicalByStudy,sourceMetadata,researchLinks}=await import("../expression-evidence.mjs");
+ const {evidenceRecords}=await import("./public/expression-evidence-records.mjs");
+ const byId=new Map(data.corpus.map(s=>[s.id,s]));
+ assert.equal(evidenceByStudy.length,15);assert.equal(historicalByStudy.length,15);
+ assert.equal(researchLinks.length,15);assert.ok(evidenceByStudy.every(x=>x.length===3));
+ const refs=[...evidenceByStudy.flat(),...historicalByStudy];assert.equal(refs.length,60);
+ for(const r of refs){const s=byId.get(r.id),record=evidenceRecords[r.id];assert.ok(s&&record&&sourceMetadata[r.document]);assert.equal(record.text,s.text);assert.equal(record.tokens.length,s.tokens.length);assert.ok(s.text.toLowerCase().includes(r.match.toLowerCase()));assert.ok(r.note&&r.relation)}
+ for(const r of historicalByStudy){const m=sourceMetadata[r.document];assert.ok(m.year&&m.dateSource&&m.dateKind)}
+ for(let i=0;i<15;i++){assert.ok(researchLinks[i].length===3);assert.ok(researchLinks[i].every(n=>Number.isInteger(n)&&n>=0&&n<15&&n!==i));}
+ assert.equal(new Set(refs.map(r=>r.id)).size,48);
 });
