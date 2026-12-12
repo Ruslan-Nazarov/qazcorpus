@@ -32,11 +32,26 @@ test("sentence-led research data and publication",async()=>{
  let total=0;for(const s of studies){assert.ok(s.v.length>=2);assert.equal(s.v[0].relation,"base");for(const v of s.v){assert.ok(v.note&&["base","near","related"].includes(v.relation));assert.ok(tokenize(v.text).filter(isWord).length>=2);total++}}
  assert.equal(total,33);
  for(const [form,parts] of Object.entries(forms))assert.equal(parts.map(p=>p[0]).join(""),form);
- for(const [form,p] of Object.entries(paradigms)){assert.ok(forms[form]);assert.ok(p.rows.length>=4);assert.ok(p.rows.some(r=>r[1]+r[2]===form))}
+ for(const [form,p] of Object.entries(paradigms)){assert.ok(p.rows.length>=4);assert.ok(p.rows.some(r=>r[1]+r[2]===form))}
  const html=readFileSync(new URL("./public/expression.html",import.meta.url),"utf8");
  const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
  new Script(script.replace(/^\s*import[^;]+;/,""),{filename:"expression-ui.js"});
  assert.ok(html.includes('id="compare" type="checkbox"'));assert.ok(!html.includes('id="compare" type="checkbox" checked'));
  assert.ok(readFileSync(new URL("./public/index.html",import.meta.url),"utf8").includes('a.href="/expression.html"'));
  assert.ok(readFileSync(new URL("./public/expression-data.mjs",import.meta.url),"utf8").includes("export const studies"));
+});
+
+test("all sentence-led studies have complete lexical coverage and grounded editorial links",async()=>{
+ const {studies,lexicon,forms,paradigms,tokenize,isWord,norm,classExamples}=await import("../expression-data.mjs");
+ const topics=new Set(data.editorial.topics.map(t=>t.id));
+ let tokenCount=0,variantCount=0;
+ for(const s of studies)for(const v of s.v){variantCount++;assert.ok(v.ru&&v.focus&&v.explanation&&v.status==="editorial_review_pending");assert.ok(v.topics.length&&v.topics.every(t=>topics.has(t)));assert.ok(v.terms.length&&v.links.length);
+  for(const w of tokenize(v.text).filter(isWord)){tokenCount++;assert.ok(lexicon[norm(w)],"Missing word card: "+w)}
+  for(const [a,b,label] of v.links){assert.ok(label&&norm(v.text).includes(norm(a))&&norm(v.text).includes(norm(b)),"Broken link: "+v.text)}
+ }
+ assert.equal(variantCount,33);assert.equal(tokenCount,162);
+ assert.equal(Object.keys(lexicon).length,116);
+ for(const [word,e] of Object.entries(lexicon)){assert.ok(e.pos&&e.lemma&&e.meaning&&e.topics.every(t=>topics.has(t)));assert.equal(e.parts.map(p=>p.piece).join(""),word);if(e.status==="editorial_segmentation")assert.ok(forms[word]);}
+ for(const [word,p] of Object.entries(paradigms)){assert.ok(lexicon[word]);assert.ok(p.rows.some(r=>r[1]+r[2]===word));}
+ for(const id of Object.keys(classExamples))assert.ok(topics.has(id));
 });
