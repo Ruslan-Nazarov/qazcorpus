@@ -24,7 +24,7 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,"http://local
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({headless:true});
 try{for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
- const page=await browser.newPage({viewport}),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const page=await browser.newPage({viewport}),errors=[];await page.route("**/*",route=>{const url=new URL(route.request().url());return url.hostname==="127.0.0.1"?route.continue():route.abort()});page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:"+server.address().port+"/expression.html");await page.locator("#study .sentence button").first().waitFor();
  assert.equal(await page.locator("#examples option").count(),15);assert.equal(await page.locator("#compare").isChecked(),false);
  for(let i=0;i<15;i++){
