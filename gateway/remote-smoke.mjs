@@ -11,7 +11,10 @@ try{
  console.log("LIVE MCP initialized",JSON.stringify(client.getServerVersion()));
  const tools=await client.listTools();
  const names=tools.tools.map(x=>x.name).sort();
- assert.deepEqual(names,["get_catalogue","get_context","get_grammar_concept","get_sentence_analysis","get_source","get_statistics","get_word_analysis","search_corpus"]);
+ for(const name of ["get_catalogue","get_context","get_grammar_concept","get_sentence_analysis","get_source","get_statistics","get_word_analysis","search_corpus"])assert.ok(names.includes(name));
+ // Existing operations tested even if this run races with Cloudflare deployment.
+ if(names.includes("search_parallel")){assert.ok(names.includes("list_data_sources"));const p={q:"кітап",language:"kaz",target:"rus",limit:3};const a=await get("/api/v1/parallel",p);const m=await client.callTool({name:"search_parallel",arguments:p});assert.ok(!m.isError,JSON.stringify(m.content));const b=m.structuredContent??JSON.parse(m.content[0].text);for(const d of [a,b]){assert.ok(d.returned>0);for(const x of d.results){assert.ok(x.url&&x.licenseUrl);assert.ok(x.translations.every(t=>t.relation==="direct_translation_link"&&t.language==="rus"))}}console.log("LIVE Tatoeba API/MCP",a.returned,b.returned);}
+ else console.log("New source adapter not deployed yet; baseline only");
  console.log("LIVE MCP tools",names.join(", "));
  async function compare(name,args,path){
   const m=await client.callTool({name,arguments:args});assert.ok(!m.isError,JSON.stringify(m.content));
