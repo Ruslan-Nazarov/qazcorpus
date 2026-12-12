@@ -24,3 +24,19 @@ test("KazNERD indexed search and official inventory",async()=>{const {searchNER}
 test("form observations preserve source ambiguity and unknown forms",async()=>{const t=data.corpus.flatMap(s=>s.tokens).find(t=>t[3]!=="PUNCT");const args={q:t[1],mode:"form"};const d=core.call("get_form_observations",args);assert.equal(d.status,"attested");assert.equal(d.matchedTokens,core.call("search_corpus",args).matchedTokens);assert.ok(d.observations.every(x=>x.examples.length&&x.count>0));assert.equal(d.productiveAnalysis.status,"not_connected");assert.equal(core.call("get_form_observations",{q:"zzzznotkazakh"}).status,"not_attested");assert.throws(()=>core.call("get_form_observations",{q:"x",mode:"text"}));assert.deepEqual(await(await get("/api/v1/observations?"+new URLSearchParams(args))).json(),d);const r=await rpc({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"get_form_observations",arguments:args}});assert.deepEqual((await r.json()).result.structuredContent,d)});
 
 test("bounded morphology contract",async()=>{const {makeMorphology}=await import("./morphology.mjs");const run=makeMorphology(async()=>({source:{id:"fixture"},transducer:{lookup:q=>q==="кітап"?[{output:"кітап<n><nom>",weight:0}]:[]}}));assert.equal((await run("analyze",{q:"кітап"})).results[0].output,"кітап<n><nom>");assert.equal((await run("analyze",{q:"unknown"})).results.length,0);await assert.rejects(run("generate",{q:"invalid"}));assert.equal((await get("/api/v1/morphology/analyze?q=кітап")).status,503)});
+
+test("sentence-led research data and publication",async()=>{
+ const {studies,forms,paradigms,tokenize,isWord,norm}=await import("../expression-data.mjs");
+ const {readFileSync}=await import("node:fs");const {Script}=await import("node:vm");
+ assert.equal(studies.length,15);assert.equal(new Set(studies.map(s=>norm(s.q))).size,15);
+ let total=0;for(const s of studies){assert.ok(s.v.length>=2);assert.equal(s.v[0].relation,"base");for(const v of s.v){assert.ok(v.note&&["base","near","related"].includes(v.relation));assert.ok(tokenize(v.text).filter(isWord).length>=2);total++}}
+ assert.equal(total,33);
+ for(const [form,parts] of Object.entries(forms))assert.equal(parts.map(p=>p[0]).join(""),form);
+ for(const [form,p] of Object.entries(paradigms)){assert.ok(forms[form]);assert.ok(p.rows.length>=4);assert.ok(p.rows.some(r=>r[1]+r[2]===form))}
+ const html=readFileSync(new URL("./public/expression.html",import.meta.url),"utf8");
+ const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+ new Script(script.replace(/^\s*import[^;]+;/,""),{filename:"expression-ui.js"});
+ assert.ok(html.includes('id="compare" type="checkbox"'));assert.ok(!html.includes('id="compare" type="checkbox" checked'));
+ assert.ok(readFileSync(new URL("./public/index.html",import.meta.url),"utf8").includes('a.href="/expression.html"'));
+ assert.ok(readFileSync(new URL("./public/expression-data.mjs",import.meta.url),"utf8").includes("export const studies"));
+});
