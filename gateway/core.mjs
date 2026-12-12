@@ -31,6 +31,20 @@ export function makeCore(data){
   }
   return envelope({scope,query:{q,mode,pos,feature:feat,relation:rel},total,matchedTokens:mode==="text"&&!pos&&!feat&&!rel?null:matchedTokens,offset,limit,nextOffset:offset+limit<total&&offset+limit<=1000?offset+limit:null,results});
  }
+ function observations(p){
+  const q=norm(str(p.q,"q")),mode=p.mode||"form";
+  if(!["form","lemma"].includes(mode))fail("Invalid mode");
+  const limit=int(p.limit,10,1,20),groups=new Map();let total=0;
+  for(const row of indexed)for(const x of row.tokens){
+   if(x.t[3]==="PUNCT"||x[mode]!==q)continue;
+   const t=token(x.t),key=JSON.stringify([t.form,t.lemma,t.upos,t.features]);
+   if(!groups.has(key))groups.set(key,{form:t.form,lemma:t.lemma,upos:t.upos,features:t.features,count:0,examples:[]});
+   const g=groups.get(key);g.count++;total++;
+   if(g.examples.length<3)g.examples.push({sentence:evidence(row.s),token:t,head:row.s.tokens.filter(y=>y[0]===t.head).map(token)});
+  }
+  const all=[...groups.values()].sort((a,b)=>b.count-a.count);
+  return envelope({query:{q,mode},scope,source:ud,status:total?"attested":"not_attested",matchedTokens:total,distinctObservations:all.length,observations:all.slice(0,limit),productiveAnalysis:{status:"not_connected",analyses:[]},limitation:"Observed source annotations only; absence is not proof of invalidity. Counts are sample counts, not national probabilities. No morpheme segmentation inferred."});
+ }
  function context(p){
   const id=str(p.id,"id"),s=byId.get(id);
   if(!s)fail("Unknown corpus sentence",404);
@@ -52,6 +66,7 @@ export function makeCore(data){
  const defs=[
  ["get_catalogue","Sources, versions and coverage", {type:"object",additionalProperties:false},catalogue],
  ["search_corpus","Search attested UD sentences; exact lemma/form or substring text. Filters apply to the same token.",searchSchema,search],
+ ["get_form_observations","Exact form or lemma: observed morphological variants, counts and syntactic evidence; no productive analysis.",{type:"object",properties:{q:string,mode:{enum:["form","lemma"]},limit:{type:"integer",minimum:1,maximum:20}},required:["q"],additionalProperties:false},observations],
  ["get_context","Corpus sentence and adjacent source records",idSchema,context],
  ["get_sentence_analysis","Existing UD or editorial sentence analysis",idSchema,sentence],
  ["get_word_analysis","Editorial token ID, or corpus sentence ID plus numeric tokenId", {type:"object",properties:{id:string,tokenId:{type:"integer",minimum:1}},required:["id"],additionalProperties:false},word],
