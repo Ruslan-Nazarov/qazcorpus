@@ -1,5 +1,7 @@
 // Source adapters: fixed allowlisted upstream, no arbitrary URL or scraping.
-export const registry=[
+import {dictionarySource} from "./dictionary.mjs";
+export const registry=[dictionarySource,
+ {id:"apertium-kaz",title:"Apertium Kazakh",status:"candidate",type:"morphological_analyzer",url:"https://github.com/apertium/apertium-kaz",licence:"GPL-3.0",access:"Open code and linguistic data; runtime integration and licence review pending"},
  {id:"tatoeba",title:"Tatoeba",status:"snapshot_adapter",type:"parallel",languages:["kaz","rus","eng","tur","kir","uzb"],url:"https://tatoeba.org/en/downloads",api:"https://api.tatoeba.org/v1/sentences",documentation:"https://api.tatoeba.org/",licence:"Per record: CC BY 2.0 FR or CC0",access:"Official downloadable language and direct-link exports; API documented but Worker upstream unavailable at first test",scope:"Attributed community-contributed sentences and direct translation links, no morphological annotation. Search published export snapshot."},
  {id:"kazparc",title:"ISSAI KazParC",status:"access_required",type:"parallel",url:"https://huggingface.co/datasets/issai/kazparc",licence:"CC BY 4.0 stated by authors",evidence:"https://issai.nu.edu.kz/2024/07/01/kazparc-kazakh-parallel-corpus-for-machine-translation/",access:"Dataset terms must be accepted by account owner; no bypass"},
  {id:"kazlit",title:"KazLit-Parallel",status:"rights_review",type:"literary_parallel",url:"https://huggingface.co/datasets/SagiAbd/KazLit-Parallel",licence:"CC BY 4.0 subject to underlying literary rights",access:"No ingestion pending rights and provenance review"},

@@ -21,6 +21,7 @@ try{
   const actual=m.structuredContent??JSON.parse(m.content[0].text);const expected=await get(path,args);
   assert.deepEqual(actual,expected);console.log("MCP/API equal",name,JSON.stringify(args),actual.total??actual.scope?.sentences??actual.sentence?.id??actual.topic?.id??actual.card?.tokenId??actual.source?.id??"OK");return actual;
  }
+ if(names.includes("lookup_dictionary")){const d=await compare("lookup_dictionary",{word:"кітап"},"/api/v1/dictionary");assert.ok(d.total>0&&d.entries[0].historyUrl);console.log("LIVE dictionary",JSON.stringify(d.coverage));}
  const c=await compare("get_catalogue",{},"/api/v1/catalogue");assert.equal(c.scope.sentences,1078);assert.equal(c.editorial.cards,614);
  const x=await compare("search_corpus",{q:"кітап"},"/api/v1/search");assert.ok(x.total>0);
  const y=await compare("search_corpus",{pos:"VERB",feature:"Case=Dat"},"/api/v1/search");
