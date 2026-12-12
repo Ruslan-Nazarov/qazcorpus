@@ -15,3 +15,7 @@ jobs:
           node-version: '22'
       - run: node gateway/build.mjs
       - run: node --test gateway/test.mjs
+
+      - run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/qazcorpus-worker-dry-run
+        env:
+          WRANGLER_SEND_METRICS: 'false'
