@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {evidenceByStudy,sourceMetadata} from "../expression-evidence.mjs";
+import {evidenceByStudy,historicalByStudy,sourceMetadata} from "../expression-evidence.mjs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const html=read("index.html"), grammar=read("grammar-editorial.html");
 const extract=(s,re)=>{const m=s.match(re);if(!m)throw Error("Missing data source");return JSON.parse(m[1])};
@@ -13,7 +13,7 @@ writeFileSync(new URL("./generated.mjs",import.meta.url),"export default "+JSON.
 mkdirSync(new URL("./public/",import.meta.url),{recursive:true});
 for(const p of ["corpus-open.html","grammar-editorial.html","nature-explorer-v06.js","expression.html","expression-data.mjs","expression-evidence.mjs"])copyFileSync(new URL("../"+p,import.meta.url),new URL("./public/"+p,import.meta.url));
 const byRecord=new Map(corpus.map(s=>[s.id,s]));
-const evidenceRecords={};for(const ref of evidenceByStudy.flat()){const s=byRecord.get(ref.id);if(!s||!sourceMetadata[ref.document]||!s.text.toLowerCase().includes(ref.match.toLowerCase()))throw Error("Unverified evidence: "+ref.id);evidenceRecords[ref.id]={id:s.id,text:s.text,tokens:s.tokens.map(t=>({id:t[0],form:t[1],lemma:t[2],upos:t[3],features:t[4],head:t[5],deprel:t[6]}))};}
+const evidenceRecords={};for(const ref of [...evidenceByStudy.flat(),...historicalByStudy]){const s=byRecord.get(ref.id);if(!s||!sourceMetadata[ref.document]||!s.text.toLowerCase().includes(ref.match.toLowerCase()))throw Error("Unverified evidence: "+ref.id);evidenceRecords[ref.id]={id:s.id,text:s.text,tokens:s.tokens.map(t=>({id:t[0],form:t[1],lemma:t[2],upos:t[3],features:t[4],head:t[5],deprel:t[6]}))};}
 writeFileSync(new URL("./public/expression-evidence-records.mjs",import.meta.url),"// UD Kazakh-KTB r2.18 · CC BY-SA 4.0\nexport const evidenceRecords="+JSON.stringify(evidenceRecords)+";\n");
 const old="Поисковое ядро работает в браузере. Локальные HTTP API и MCP испытаны; публичный шлюз и MCP пока не развёрнуты. Внешние источники доступны по ссылкам, автоматическое подключение отключено.";
 if(!html.includes(old)||!html.includes("<h2>API / MCP</h2>"))throw Error("Resources section changed: review integration");
