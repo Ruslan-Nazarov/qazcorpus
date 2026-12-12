@@ -5,7 +5,7 @@ const base="https://qazcorpus.papanda-runaz.workers.dev";
 const get=async(path,params={})=>{const u=new URL(path,base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await fetch(u,{signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);return r.json()};
 const client=new Client({name:"qazcorpus-acceptance",version:"1.0.0"});
 const transport=new StreamableHTTPClientTransport(new URL("/mcp",base));
-let health;for(let i=0;i<24;i++){health=await get("/api/health");if(health.gatewayVersion==="0.5.0")break;console.log("Waiting for deployment",health.gatewayVersion);await new Promise(r=>setTimeout(r,8000))}assert.equal(health.gatewayVersion,"0.5.0","Expected new Worker deployment");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
+let health;for(let i=0;i<24;i++){health=await get("/api/health");if(health.gatewayVersion==="0.6.0")break;console.log("Waiting for deployment",health.gatewayVersion);await new Promise(r=>setTimeout(r,8000))}assert.equal(health.gatewayVersion,"0.6.0","Expected new Worker deployment");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
 try{
  await client.connect(transport);
  console.log("LIVE MCP initialized",JSON.stringify(client.getServerVersion()));
@@ -45,5 +45,12 @@ try{
  const manifest=await get("/morphology/manifest.json");for(const mode of ["analyze","generate"]){const m=manifest.models[mode];assert.ok(m.bytes>0&&/^[a-f0-9]{64}$/.test(m.sha256));const r=await fetch(new URL("/morphology/"+m.file,base));assert.equal(r.status,200);const bytes=await r.arrayBuffer();assert.equal(bytes.byteLength,m.bytes);const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");assert.equal(hash,m.sha256)}
  console.log("LIVE HFST model hashes verified");
  const bad=await client.callTool({name:"search_corpus",arguments:{}});assert.equal(bad.isError,true);console.log("Invalid query rejected");
+ const rc=await compare("get_research_catalogue",{},"/api/v1/research/catalogue");assert.equal(rc.sections.expression,15);assert.equal(rc.sections.literacy,12);assert.equal(rc.sections.culture,12);
+ await compare("get_research_knowledge",{kind:"expression",id:"expression-1"},"/api/v1/research/knowledge");
+ await compare("get_research_knowledge",{kind:"culture",id:"thought"},"/api/v1/research/knowledge");
+ const lr=await compare("inspect_literacy_patterns",{text:"мектепқа"},"/api/v1/research/literacy");assert.equal(lr.matches[0].suggested,"мектепке");
+ const sr=await compare("analyze_corpus_sample",{q:"кітап",window:2},"/api/v1/research/analyze");assert.equal(sr.matchedTokens,4);
+ const wp=await fetch(new URL("/research-workspace.html",base));assert.equal(wp.status,200);assert.ok((await wp.text()).includes('data-tab="literacy"'));
+ console.log("REMOTE RESEARCH ACCEPTANCE PASSED");
  console.log("REMOTE MCP ACCEPTANCE PASSED");
 }finally{await client.close()}

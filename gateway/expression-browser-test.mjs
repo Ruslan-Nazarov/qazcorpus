@@ -6,10 +6,12 @@ import {readFile} from "node:fs/promises";
 import {resolve,extname} from "node:path";
 import data from "./generated.mjs";
 import {makeCore} from "./core.mjs";
-const root=resolve("gateway/public"),core=makeCore(data);
+import {makeResearch} from "./research.mjs";
+const root=resolve("gateway/public"),core=makeCore(data),research=makeResearch(data);
 const server=createServer(async(req,res)=>{const u=new URL(req.url,"http://localhost");try{
  if(u.pathname.startsWith("/api/")){const args=Object.fromEntries(u.searchParams),path=u.pathname.split("/").pop();let d;
- if(path==="grammar")d=core.call("get_grammar_concept",args);
+ if(u.pathname.startsWith("/api/v1/research/"))d=research.call(({catalogue:"get_research_catalogue",list:"list_research_knowledge",knowledge:"get_research_knowledge",literacy:"inspect_literacy_patterns",analyze:"analyze_corpus_sample"})[path],args);
+ else if(path==="grammar")d=core.call("get_grammar_concept",args);
  else if(path==="search")d=core.call("search_corpus",args);
  else if(path==="context")d=core.call("get_context",args);
  else if(path==="observations")d=core.call("get_form_observations",args);
@@ -56,5 +58,16 @@ try{for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  await page.locator("#saved [data-visit]").first().click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  assert.deepEqual(errors,[]);console.log("EXPRESSION BROWSER PASS",viewport.width,"15 studies, corpus, history, morphology, favorites");
+ await page.goto("http://127.0.0.1:"+server.address().port+"/research-workspace.html#literacy");
+ await page.locator("#check").click();assert.ok((await page.locator("#check-result").innerText()).includes("мектепке"));
+ await page.locator("[data-fix]").first().click();assert.ok((await page.locator("#owntext").inputValue()).includes("мектепке"));
+ assert.equal(await page.locator(".case-list [data-case]").count(),12);
+ await page.locator("[data-tab='culture']").click();await page.locator("#reading .sentence").waitFor();assert.equal(await page.locator("[data-culture]").count(),12);
+ await page.locator("#reading .sentence button").first().click();assert.equal(await page.locator("#reading #word").isVisible(),true);
+ await page.locator("[data-tab='lab']").click();await page.locator("#lab-form button.primary").click();await page.locator("#export-json").waitFor();assert.ok((await page.locator("#result").innerText()).includes("8440"));
+ await page.locator("#result [data-context]").first().click();await page.locator("#result .sentence").first().waitFor();
+ await page.locator("[data-tab='ai']").click();await page.locator("#ai-id option").first().waitFor();await page.locator("#ai-get").click();await page.locator("#ai-export:not([disabled])").waitFor();assert.ok((await page.locator("#ai-output").innerText()).includes("expression-1"));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ assert.deepEqual(errors,[]);console.log("RESEARCH WORKSPACE PASS",viewport.width,"literacy, culture, laboratory, machine knowledge");
  await page.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r))}
