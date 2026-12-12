@@ -61,12 +61,12 @@ try{for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  await page.goto("http://127.0.0.1:"+server.address().port+"/research-workspace.html#literacy");
  await page.locator("#check").click();assert.ok((await page.locator("#check-result").innerText()).includes("мектепке"));
  await page.locator("[data-fix]").first().click();assert.ok((await page.locator("#owntext").inputValue()).includes("мектепке"));
- assert.equal(await page.locator(".case-list [data-case]").count(),12);
- await page.locator("[data-tab='culture']").click();await page.locator("#reading .sentence").waitFor();assert.equal(await page.locator("[data-culture]").count(),12);
+ assert.equal(await page.locator(".case-list [data-case]").count(),12);for(const b of await page.locator(".case-list [data-case]").all()){await b.click();assert.ok(await page.locator("#case .sentence button").count()>0);await page.locator("#case [data-piece]").first().click();assert.ok((await page.locator("#case-note").innerText()).length>10)}
+ await page.locator("[data-tab='culture']").click();await page.locator("#reading .sentence").waitFor();assert.equal(await page.locator("[data-culture]").count(),12);for(const b of await page.locator("[data-culture]").all()){await b.click();await page.locator("#reading .sentence").waitFor();assert.ok(await page.locator("#reading .sentence button").count()>0)}
  await page.locator("#reading .sentence button").first().click();assert.equal(await page.locator("#reading #word").isVisible(),true);
  await page.locator("[data-tab='lab']").click();await page.locator("#lab-form button.primary").click();await page.locator("#export-json").waitFor();assert.ok((await page.locator("#result").innerText()).includes("8440"));
  await page.locator("#result [data-context]").first().click();await page.locator("#result .sentence").first().waitFor();
- await page.locator("[data-tab='ai']").click();await page.locator("#ai-id option").first().waitFor();await page.locator("#ai-get").click();await page.locator("#ai-export:not([disabled])").waitFor();assert.ok((await page.locator("#ai-output").innerText()).includes("expression-1"));
+ await page.locator("[data-tab='ai']").click();await page.locator("#ai-id option").first().waitFor({state:"attached"});await page.locator("#ai-get").click();await page.locator("#ai-export:not([disabled])").waitFor();assert.ok((await page.locator("#ai-output").innerText()).includes("expression-1"));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  assert.deepEqual(errors,[]);console.log("RESEARCH WORKSPACE PASS",viewport.width,"literacy, culture, laboratory, machine knowledge");
  await page.close();
