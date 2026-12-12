@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import {Client} from "@modelcontextprotocol/sdk/client/index.js";
+import {StreamableHTTPClientTransport} from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+const base="https://qazcorpus.papanda-runaz.workers.dev";
+const get=async(path,params={})=>{const u=new URL(path,base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await fetch(u,{signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);return r.json()};
+const client=new Client({name:"qazcorpus-acceptance",version:"1.0.0"});
+const transport=new StreamableHTTPClientTransport(new URL("/mcp",base));
+const health=await get("/api/health");assert.equal(health.ok,true);console.log("LIVE health revision",health.revision);
+try{
+ await client.connect(transport);
+ console.log("LIVE MCP initialized",JSON.stringify(client.getServerVersion()));
+ const tools=await client.listTools();
+ const names=tools.tools.map(x=>x.name).sort();
+ assert.deepEqual(names,["get_catalogue","get_context","get_grammar_concept","get_sentence_analysis","get_source","get_statistics","get_word_analysis","search_corpus"]);
+ console.log("LIVE MCP tools",names.join(", "));
+ async function compare(name,args,path){
+  const m=await client.callTool({name,arguments:args});assert.ok(!m.isError,JSON.stringify(m.content));
+  const actual=m.structuredContent??JSON.parse(m.content[0].text);const expected=await get(path,args);
+  assert.deepEqual(actual,expected);console.log("MCP/API equal",name,JSON.stringify(args),actual.total??actual.scope?.sentences??actual.sentence?.id??actual.topic?.id??actual.card?.tokenId??actual.source?.id??"OK");return actual;
+ }
+ const c=await compare("get_catalogue",{},"/api/v1/catalogue");assert.equal(c.scope.sentences,1078);assert.equal(c.editorial.cards,614);
+ const x=await compare("search_corpus",{q:"кітап"},"/api/v1/search");assert.ok(x.total>0);
+ const y=await compare("search_corpus",{pos:"VERB",feature:"Case=Dat"},"/api/v1/search");
+ await compare("get_context",{id:x.results[0].id},"/api/v1/context");
+ await compare("get_sentence_analysis",{id:"kz_4"},"/api/v1/sentence");
+ await compare("get_word_analysis",{id:"kz_4:2"},"/api/v1/word");
+ await compare("get_grammar_concept",{id:"kk.noun.dat"},"/api/v1/grammar");
+ await compare("get_statistics",{q:"кітап"},"/api/v1/stats");
+ await compare("get_source",{id:"ud-kk-ktb-r2.18"},"/api/v1/source");
+ const bad=await client.callTool({name:"search_corpus",arguments:{}});assert.equal(bad.isError,true);console.log("Invalid query rejected");
+ console.log("REMOTE MCP ACCEPTANCE PASSED");
+}finally{await client.close()}
