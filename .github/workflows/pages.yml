@@ -19,7 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: node gateway/build.mjs && mkdir -p _site && cp index.html corpus-open.html grammar-editorial.html nature-explorer-v06.js expression.html expression-data.mjs expression-evidence.mjs _site/ && cp gateway/public/expression-evidence-records.mjs _site/ && test -s _site/expression-evidence-records.mjs
+      - run: |
+          node gateway/build.mjs
+          mkdir -p _site
+          cp gateway/public/{index.html,corpus-open.html,grammar-editorial.html,nature-explorer-v06.js,expression.html,expression-data.mjs,expression-evidence.mjs,expression-evidence-records.mjs} _site/
+          node -e 'const fs=require("node:fs"),p="_site/index.html";fs.writeFileSync(p,fs.readFileSync(p,"utf8").replaceAll(`href="/gateway.html`,`href="https://qazcorpus.papanda-runaz.workers.dev/gateway.html`))'
+          test -s _site/expression-evidence-records.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
