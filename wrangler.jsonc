@@ -5,7 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "build": {
-    "command": "node gateway/build.mjs && node --test gateway/test.mjs"
+    "command": "node gateway/build.mjs && python3 gateway/import_tatoeba.py && node --test gateway/test.mjs"
   },
   "assets": {
     "directory": "./gateway/public",
