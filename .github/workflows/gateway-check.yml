@@ -16,6 +16,9 @@ jobs:
       - run: node gateway/build.mjs
       - run: node --test gateway/test.mjs
 
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node gateway/expression-browser-test.mjs
       - run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/qazcorpus-worker-dry-run
         env:
           WRANGLER_SEND_METRICS: 'false'

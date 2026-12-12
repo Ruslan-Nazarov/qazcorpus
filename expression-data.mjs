@@ -169,3 +169,18 @@ export const relatedForms={
  for(const [word,entry] of Object.entries(lexicon)){
   if(!relatedForms[word]){const t=entry.parts.find(p=>["dat","acc","gen","loc","abl","ins","pl","past","conv","part","neg","cond"].includes(p.tag));const feature=t&&({dat:"Case=Dat",acc:"Case=Acc",gen:"Case=Gen",loc:"Case=Loc",abl:"Case=Abl",ins:"Case=Ins",pl:"Number=Plur",past:"Tense=Past",conv:"VerbForm=Conv",part:"VerbForm=Part",neg:"Polarity=Neg",cond:"Mood=Cnd"})[t.tag];if(feature)relatedForms[word]={feature,label:"Другие употребления: "+t.label,topic:t.topic}}
  }
+
+ // v0.3 editorial corrections: explicit 3rd-person zero marking in the past,
+ // and a full possession-plus-case chain on several actual forms.
+ for(const [word,stem,ends] of [
+ ["нәрсемді","нәрсем",["","нің","е","ді","де","нен","мен"]],
+ ["сезімімді","сезімім",["","нің","е","ді","де","нен","мен"]],
+ ["сұрақтарым","сұрақтарым",["","ның","а","ды","да","нан","мен"]],
+ ["ойымнан","ойым",["","ның","а","ды","да","нан","мен"]],
+ ["райымнан","райым",["","ның","а","ды","да","нан","мен"]],
+ ["күмәнім","күмәнім",["","нің","е","ді","де","нен","мен"]]
+ ])paradigms[word]={title:"Склонение формы с принадлежностью 1-го лица · "+stem,rows:caseRows(stem,ends)};
+ // Surface segmentation after -м: dative uses -а/-е.
+ for(const word of ["мен","сен","бұл"])lexicon[word].topics=["kk.pron.personal","kk.pron.oblique"].filter(t=>word!=="бұл"||t!=="kk.pron.personal");
+ lexicon["бұл"].topics=["kk.pron.deictic","kk.pron.oblique"];
+ lexicon["сені"].topics.push("kk.pron.oblique");lexicon["маған"].topics.push("kk.pron.oblique");lexicon["мұны"].topics.push("kk.pron.oblique");lexicon["сенің"].topics.push("kk.pron.oblique");lexicon["одан"].topics.push("kk.pron.oblique");

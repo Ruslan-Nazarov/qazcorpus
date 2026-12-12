@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir -p _site && cp index.html corpus-open.html grammar-editorial.html nature-explorer-v06.js _site/ && test -s _site/nature-explorer-v06.js
+      - run: node gateway/build.mjs && mkdir -p _site && cp index.html corpus-open.html grammar-editorial.html nature-explorer-v06.js expression.html expression-data.mjs expression-evidence.mjs _site/ && cp gateway/public/expression-evidence-records.mjs _site/ && test -s _site/expression-evidence-records.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

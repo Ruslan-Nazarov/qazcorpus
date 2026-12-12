@@ -6,15 +6,15 @@ export const sourceMetadata={
     "title": "Магжан Жумабаев, «Шолпанның күнәсі»",
     "year": 1923,
     "dateKind": "год публикации произведения",
-    "dateSource": "https://qazcorpus.kz/_paralel-ishkorpus/indexru.php?soz=%D1%81%D3%A9%D0%B7",
-    "workSource": "https://adebiportal.kz/kz/news/view/magzan-zumabaev-solpannyn-kunasi__1073"
+    "dateSource": "https://www.pushkinlibrary.kz/exhibitions/Magjan_kaz_html/sud_ba.html",
+    "workSource": "https://qazcorpus.kz/_paralel-ishkorpus/indexru.php?soz=%D1%81%D3%A9%D0%B7"
   },
   "Жиырма_Бесінші_Сөз.tagged.txt": {
     "genre": "essay",
     "title": "Абай, «Жиырма бесінші сөз»",
     "year": 1894,
     "dateKind": "год написания произведения",
-    "dateSource": "https://www.abaiacademy.kz/kz/abaevedenie/abaj-ara-szderini-tsindirmesi/zhiyrma-besinshi-sz"
+    "dateSource": "https://abaiqunanbaiuly.enu.kz/2020/12/08/%D0%B6%D0%B8%D1%8B%D1%80%D0%BC%D0%B0-%D0%B1%D0%B5%D1%81%D1%96%D0%BD%D1%88%D1%96-%D1%81%D3%A9%D0%B7/"
   },
   "Ер_Төстік.tagged.txt": {
     "genre": "folklore",
