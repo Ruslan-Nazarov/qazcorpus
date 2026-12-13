@@ -16,7 +16,7 @@ try{
  await study(2);await page.locator("#study details summary").first().click();await shot("construction",page.locator("#study"));await page.locator("#extra > details").first().locator("summary").click();await shot("construction-links",page.locator("#extra > details").first());
  await study(10);await page.locator("#study [data-word='сұрақтарым']").click();await page.locator("#word [data-part]").nth(1).click();await page.locator("#word-topic h2").first().waitFor();await shot("word",page.locator("#word"));
  await study(0);await page.locator("#study [data-word='терезеге']").click();await page.locator("#word summary").filter({hasText:"Как образовалась форма?"}).click();await page.locator("#formation").focus();await page.keyboard.press("End");await shot("change",page.locator("#word"));await page.locator("#closeword").click();await page.locator("#next").click();await page.locator("#next").click();await page.locator("#previous").check();await shot("change-compare",page.locator("#study"));
- await study(2);await page.locator("#usage summary").click();await page.locator("#curated .sentence button").first().waitFor();await shot("corpus",page.locator("#curated"));
+ await study(2);await page.locator("#usage > summary").click();await page.locator("#curated .sentence button").first().waitFor();await shot("corpus",page.locator("#curated"));
  let html=await readFile("about.html","utf8");
  for(const [key,alt] of Object.entries(captions)){
   const marker='<figure class="screenshot-slot" data-shot="'+key+'">';
@@ -24,7 +24,7 @@ try{
   let images='<img src="./'+out+'/'+key+'.png" alt="'+alt+'" loading="lazy">';
   if(key==="construction")images+='<img src="./'+out+'/construction-links.png" alt="Смысловые связи слов" loading="lazy">';
   if(key==="change")images+='<img src="./'+out+'/change-compare.png" alt="Сравнение вариантов выражения" loading="lazy">';
-  html=html.replace(marker,marker+images);
+  html=html.replace(new RegExp('(<figure class="screenshot-slot" data-shot="'+key+'">)(?:<img[^>]*>)*'),(_m,opening)=>opening+images);
  }
  await writeFile("about.html",html);
  console.log("Eight real screenshots inserted");
