@@ -1,0 +1,35 @@
+name: Capture About screenshots
+on:
+  push:
+    branches: [about-project]
+    paths:
+      - '.github/workflows/capture-about.yml'
+      - 'gateway/capture-about.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: capture-about
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node gateway/capture-about.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: about-real-screenshots
+          path: about-assets/*.png
+          if-no-files-found: error
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add about.html about-assets/
+          git diff --cached --quiet || git commit -m "Illustrate project concept with real QazCorpus screenshots"
+          git push origin HEAD:about-project
