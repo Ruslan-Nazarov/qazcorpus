@@ -1,6 +1,6 @@
-# Building QazCorpus: From Corpus Search to an Interactive Language Research Workspace
+# Building QazCorpus: How I Rebuilt a Language Corpus Interface Around Meaning
 
-*How I turned a question about the Kazakh language into a working prototype with structured linguistic knowledge, a read-only API, MCP tools, and reproducible browser tests.*
+*An engineering case study in Kazakh language research, human–AI development, structured linguistic data, and a public read-only gateway.*
 
 By Ruslan Nazarov · December 2026
 
@@ -20,7 +20,7 @@ Consider these two constructed examples:
 
 **Мен сені сағынып жүрмін.** — I miss you.
 
-**Мен сені сағындым.** — I've missed you / I came to miss you.
+**Мен сені сағындым.** — I miss you / I missed you (depending on context).
 
 The first is presented in the demonstration as an ongoing experience, the second as foregrounding the feeling that has arisen. These are editorial interpretations, not a universal rule for all uses of these forms. The point is to expose the difference for investigation, not to offer an unquestionable automatic translation.
 
@@ -52,7 +52,7 @@ In the repository, `gateway/site-shell.mjs` handles integration. `expression.htm
 
 ## 3. Make an investigation a structured object
 
-A page of prose is difficult to reuse programmatically. I therefore separated the content into explicit data objects.
+A page of prose is difficult to reuse programmatically. I therefore organised the content into explicit data objects. I defined the research principles and reviewed the interaction model; AI assistants helped implement the code, prepare editorial materials and run tests. This division of labour is important: technically valid data are not necessarily linguistically validated knowledge.
 
 The expression studies contain a starting question, a collection of prepared variants, descriptions of their relationships, relevant grammatical concepts and links to evidence. A study can be retrieved without scraping a rendered web page.
 
@@ -79,6 +79,8 @@ A simplified representation of the implemented data structures looks like this:
 This excerpt illustrates the actual study format in `expression-data.mjs`, omitting additional fields. The relation label matters: a closely related expression is not necessarily interchangeable with the original one. The project also distinguishes variants that develop the content towards a related phenomenon.
 
 The prepared word-form cards and grammatical concepts are separate from the original corpus annotations. Corpus evidence is linked by stable source record identifiers in `expression-evidence.mjs`. The build checks that the referred records exist and that the expected text occurs in them.
+
+For the study about missing someone, the two displayed variants are stored as `base` and `near`; other expressions such as Сені көргім келеді (I want to see you) are classified as `related`. These labels are editorial hypotheses, not computed semantic similarity scores.
 
 This is not yet a comprehensive semantic knowledge graph. It is a deliberately limited content model that can be expanded and tested.
 
@@ -109,6 +111,8 @@ The demonstration displays сұрақ as the base, -тар as a plural marker an
 ![A morpheme card and related grammatical forms](https://ruslan-nazarov.github.io/qazcorpus/about-assets/word.png)
 
 *Figure 2. The existing word card opens a selected morpheme and related grammatical material.*
+
+The interface keeps several operations distinct: segmentation answers what the form consists of; formation shows the sequence of attaching markers; comparison shows what changes when another form is selected; corpus retrieval returns observed contexts. The underlying morphological and grammatical objects are reused rather than recreated as independent explanations in every card.
 
 The card is not intended to become a second, isolated textbook. It remains connected to the utterance and the phenomenon that motivated the investigation.
 
@@ -142,12 +146,12 @@ The service exposes operations such as `get_context`, `get_grammar_concept`, `ge
 curl -G \
   'https://qazcorpus.papanda-runaz.workers.dev/api/v1/research/knowledge' \
   --data-urlencode 'kind=expression' \
-  --data-urlencode 'id=expression-1'
+  --data-urlencode 'id=expression-3'
 ```
 
 The service is also available through [MCP](https://qazcorpus.papanda-runaz.workers.dev/mcp).
 
-The response contains the relevant structured data and source information rather than a model-generated answer that silently invents evidence. The gateway is read-only: an external AI client cannot rewrite the curated material. No paid LLM is connected to the demonstration.
+Here `expression-3` is the prepared study about missing someone. The response includes the study, word entries, available segmentations and paradigms, linked records, related studies and an explicit `editorial_review_pending` status. It contains the relevant structured data and source information rather than a model-generated answer that silently invents evidence. The gateway is read-only: an external AI client cannot rewrite the curated material. No paid LLM is connected to the demonstration.
 
 ## 7. Treat statistical scope as part of the API contract
 
@@ -166,6 +170,8 @@ These limitations are made explicit in the service response and interface.
 The acceptance report of 13 December records 15 prepared expression studies, 116 editorial word-form cards, 86 segmentations, 49 paradigms, 12 literacy cards and 12 cultural readings. The annotated UD sample contains 1,078 sentences and 8,440 non-punctuation tokens. The gateway catalogues 39 research objects and exposes 20 MCP tools.
 
 The project uses Node.js tests for core behaviour, Playwright for browser interaction, a Worker dry run, and public smoke tests. Tests exercise the actual interaction sequence: select an expression, open a word, inspect a morpheme, move between variants, retrieve an attestation and navigate through the related workspaces.
+
+The initial technical acceptance included 16 Node.js tests. Subsequent checks of the publications and gateway also passed: [latest gateway checks](https://github.com/Ruslan-Nazarov/qazcorpus/actions/runs/49157806776) and [public MCP smoke test](https://github.com/Ruslan-Nazarov/qazcorpus/actions/runs/49157806737).
 
 The initial acceptance checks passed at viewport widths of 1,280 and 390 pixels. The latter is a simulated mobile viewport, not a claim that every physical phone has been tested.
 
@@ -197,4 +203,4 @@ QazCorpus is one practical experiment in that direction. I would welcome collabo
 
 **Code:** [GitHub](https://github.com/Ruslan-Nazarov/qazcorpus)
 
-**Context and attribution:** [Official National Corpus of the Kazakh Language](https://qazcorpus.kz/indexru.php); [UD Kazakh-KTB r2.18](https://github.com/UniversalDependencies/UD_Kazakh-KTB/tree/r2.18), CC BY-SA 4.0. Screenshots show the prototype's actual interface and editorial material. This is an independent engineering case study, not a peer-reviewed evaluation.
+**Context and attribution:** [Official National Corpus of the Kazakh Language](https://qazcorpus.kz/indexru.php); [UD Kazakh-KTB r2.18](https://github.com/UniversalDependencies/UD_Kazakh-KTB/tree/r2.18), CC BY-SA 4.0. Screenshots show the prototype's actual interface and editorial material. This is an independent engineering case study, not a peer-reviewed evaluation. The concept and product decisions are mine; AI tools assisted with implementation, editorial preparation and drafting.
