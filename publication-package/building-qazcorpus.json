@@ -1,0 +1,37 @@
+{
+  "id": "building-qazcorpus",
+  "slug": "building-qazcorpus",
+  "publish": true,
+  "ready_ru": true,
+  "ready_en": true,
+  "title_ru": "Создание QazCorpus: перестройка интерфейса языкового корпуса вокруг смысла",
+  "title_en": "Building QazCorpus: How I Rebuilt a Language Corpus Interface Around Meaning",
+  "summary_ru": "Инженерный кейс о перестройке интерфейса, структурированных языковых знаниях, API и MCP, совместной разработке с ИИ и тестировании.",
+  "summary_en": "An engineering case study in Kazakh language research, human–AI collaboration, structured linguistic knowledge, and the Model Context Protocol.",
+  "body_ru": "Техническая статья опубликована на Medium на английском языке. В ней рассматриваются архитектура QazCorpus, исследовательские блоки, интеграция источников и автоматизированные испытания. Проект является независимым демонстратором; научная эффективность не оценивалась.",
+  "body_en": "The full technical case study is published in English on Medium. It describes the QazCorpus architecture, interactive research blocks, source integration and automated tests. QazCorpus is an independent demonstration; scientific effectiveness has not been evaluated.",
+  "editorialStatus": "external_publication",
+  "type": "article",
+  "readingMode": "external",
+  "date": "2026-12-14",
+  "relatedProjects": [
+    "papanda-languages"
+  ],
+  "relatedPublications": [
+    "language-handbook"
+  ],
+  "tags": [
+    "Languages",
+    "AI"
+  ],
+  "featured": false,
+  "heroImage": "",
+  "gallery": [],
+  "links": [
+    {
+      "label_ru": "Читать на Medium (английский)",
+      "label_en": "Read on Medium",
+      "url": "https://ruslan-nazarov.medium.com/building-qazcorpus-how-i-rebuilt-a-language-corpus-interface-around-meaning-5e29dadce58b"
+    }
+  ]
+}
