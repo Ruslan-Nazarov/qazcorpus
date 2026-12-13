@@ -66,7 +66,7 @@ export function shellPage(original, page, kind){
  const nav=Object.entries(destinations).map(([k,url])=>'<a href="'+url+'" data-section="'+k+'" '+(tabs[k]?'data-tab="'+tabs[k]+'"':'')+'>'+labels[k][0]+'</a>').join("");
  const aboutNav='<a id="about-nav" href="./about.html">О проекте</a>';
  const shell=header.replace('href="#home"','href="./index.html#home"').replace('<nav id="nav" class="topnav"></nav>','<nav id="nav" class="topnav">'+nav+aboutNav+'</nav>');
- const foot=footer.replace('href="#resources"','href="./research-workspace.html#ai"').replace('<span id="disclaimer"></span>','<span id="disclaimer">Независимая демонстрационная концепция · не официальный ресурс</span>');
+ const foot=footer.replace('<a href="#resources">API · MCP</a>','<a href="./publications.html">Публикации / Жарияланымдар</a> &nbsp; · &nbsp; <a href="#resources">API · MCP</a>').replace('href="#resources"','href="./research-workspace.html#ai"').replace('<span id="disclaimer"></span>','<span id="disclaimer">Независимая демонстрационная концепция · не официальный ресурс</span>');
  const ornament='<div class="ornline"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 1Q3 12 15 15Q27 12 15 1M15 29Q3 18 15 15Q27 18 15 29M1 15Q12 3 15 15Q12 27 1 15M29 15Q18 3 15 15Q18 27 29 15" stroke="currentColor" fill="none" stroke-width="1.3"/></svg></div>';
  const title=(id,label)=>'<div class="titleband"><div><h1 id="'+id+'">'+label+'</h1>'+ornament+'</div><div class="accent" aria-hidden="true"></div></div>';
  const toolLink='<a id="legacy-tools" href="./index.html?tools=1#'+(kind==="nature"?"nature":"research")+'">Дополнительные инструменты</a>';
@@ -107,6 +107,8 @@ export function integrateIndex(html){
  // Add the standalone project description without changing any renderer or route.
  html=html.replace('label(k)+\'</a>\').join("");$("disclaimer")','label(k)+\'</a>\').join("")+\'<a href="\'+tr("./about.html","./about-kk.html")+\'">\'+tr("О проекте","Жоба туралы")+\'</a>\';$("disclaimer")');
  if(!html.includes('tr("О проекте","Жоба туралы")'))throw Error("About navigation not integrated");
+ // Publication catalogue: footer link, no additional route or menu crowding.
+ html=html.replace('<a href="#resources">API · MCP</a>','<a href="./publications.html">Публикации / Жарияланымдар</a> &nbsp; · &nbsp; <a href="#resources">API · MCP</a>');
  // Header brand always returns to the real home, clearing the tools flag.
  html=html.replace('class="brand" href="#home"','class="brand" href="./index.html#home"');
  return html;

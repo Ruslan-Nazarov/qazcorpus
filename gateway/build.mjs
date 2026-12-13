@@ -15,6 +15,7 @@ mkdirSync(new URL("./public/",import.meta.url),{recursive:true});
 for(const p of ["corpus-open.html","grammar-editorial.html","nature-explorer-v06.js","expression.html","expression-data.mjs","expression-evidence.mjs","research-content.mjs","research-workspace.html"])copyFileSync(new URL("../"+p,import.meta.url),new URL("./public/"+p,import.meta.url));
 copyFileSync(new URL("../about.html",import.meta.url),new URL("./public/about.html",import.meta.url));
 copyFileSync(new URL("../about-kk.html",import.meta.url),new URL("./public/about-kk.html",import.meta.url));
+for(const name of ["publications.html","article-corpus.html","article-corpus-en.html"])copyFileSync(new URL("../"+name,import.meta.url),new URL("./public/"+name,import.meta.url));
 cpSync(new URL("../about-assets/",import.meta.url),new URL("./public/about-assets/",import.meta.url),{recursive:true});
 const byRecord=new Map(corpus.map(s=>[s.id,s]));
 const evidenceRecords={};for(const ref of [...evidenceByStudy.flat(),...historicalByStudy]){const s=byRecord.get(ref.id);if(!s||!sourceMetadata[ref.document]||!s.text.toLowerCase().includes(ref.match.toLowerCase()))throw Error("Unverified evidence: "+ref.id);evidenceRecords[ref.id]={id:s.id,text:s.text,tokens:s.tokens.map(t=>({id:t[0],form:t[1],lemma:t[2],upos:t[3],features:t[4],head:t[5],deprel:t[6]}))};}

@@ -1,7 +1,7 @@
 name: Gateway checks
 on:
   push:
-    branches: [main]
+    branches: [main, article-concept]
   workflow_dispatch:
 permissions:
   contents: read
