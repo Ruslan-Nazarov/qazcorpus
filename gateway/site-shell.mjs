@@ -64,7 +64,8 @@ export function shellPage(original, page, kind){
  const footer=original.match(/<footer class="wrap">[\s\S]*?<\/footer>/)?.[0];
  if(!originalCss||!header||!footer)throw Error("Original shell unavailable");
  const nav=Object.entries(destinations).map(([k,url])=>'<a href="'+url+'" data-section="'+k+'" '+(tabs[k]?'data-tab="'+tabs[k]+'"':'')+'>'+labels[k][0]+'</a>').join("");
- const shell=header.replace('href="#home"','href="./index.html#home"').replace('<nav id="nav" class="topnav"></nav>','<nav id="nav" class="topnav">'+nav+'</nav>');
+ const aboutNav='<a id="about-nav" href="./about.html">О проекте</a>';
+ const shell=header.replace('href="#home"','href="./index.html#home"').replace('<nav id="nav" class="topnav"></nav>','<nav id="nav" class="topnav">'+nav+aboutNav+'</nav>');
  const foot=footer.replace('href="#resources"','href="./research-workspace.html#ai"').replace('<span id="disclaimer"></span>','<span id="disclaimer">Независимая демонстрационная концепция · не официальный ресурс</span>');
  const ornament='<div class="ornline"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 1Q3 12 15 15Q27 12 15 1M15 29Q3 18 15 15Q27 18 15 29M1 15Q12 3 15 15Q12 27 1 15M29 15Q18 3 15 15Q18 27 29 15" stroke="currentColor" fill="none" stroke-width="1.3"/></svg></div>';
  const title=(id,label)=>'<div class="titleband"><div><h1 id="'+id+'">'+label+'</h1>'+ornament+'</div><div class="accent" aria-hidden="true"></div></div>';
@@ -86,7 +87,7 @@ export function shellPage(original, page, kind){
   p=p.replace('href="./index.html#research"','href="./index.html?tools=1#research"');
  }
  // Exactly the original brand and nav, with the original language preference.
- const boot='<script>(()=>{const labels='+JSON.stringify(labels)+';let lang="ru";try{lang=localStorage.getItem("qz-language")||"ru"}catch{}const sync=()=>{document.querySelectorAll("[data-section]").forEach(a=>a.textContent=labels[a.dataset.section][lang==="kk"?1:0]);const l=document.getElementById("lang");l.innerHTML=lang==="kk"?"<u>ҚАЗ</u> / РУС":"ҚАЗ / <u>РУС</u>";document.getElementById("disclaimer").textContent=lang==="kk"?"Тәуелсіз демонстрациялық тұжырымдама · ресми ресурс емес":"Независимая демонстрационная концепция · не официальный ресурс";const a=document.getElementById("legacy-tools");if(a)a.textContent=lang==="kk"?"Қосымша құралдар":"Дополнительные инструменты";const h=document.getElementById("section-title");if(h)h.textContent=labels.nature[lang==="kk"?1:0];const e=document.getElementById("entry-label");if(e)e.textContent=lang==="kk"?"Нені жеткізгіңіз келеді?":"Что вы хотите выразить?"};const m=document.getElementById("menu"),n=document.getElementById("nav");m.onclick=()=>m.setAttribute("aria-expanded",String(n.classList.toggle("open")));document.getElementById("lang").onclick=()=>{lang=lang==="kk"?"ru":"kk";try{localStorage.setItem("qz-language",lang)}catch{}sync()};'+(kind==="nature"?'n.querySelector("[data-section=nature]").setAttribute("aria-current","page");':'')+'sync()})();</script>';
+ const boot='<script>(()=>{const labels='+JSON.stringify(labels)+';let lang="ru";try{lang=localStorage.getItem("qz-language")||"ru"}catch{}const sync=()=>{document.querySelectorAll("[data-section]").forEach(a=>a.textContent=labels[a.dataset.section][lang==="kk"?1:0]);const l=document.getElementById("lang");l.innerHTML=lang==="kk"?"<u>ҚАЗ</u> / РУС":"ҚАЗ / <u>РУС</u>";document.getElementById("disclaimer").textContent=lang==="kk"?"Тәуелсіз демонстрациялық тұжырымдама · ресми ресурс емес":"Независимая демонстрационная концепция · не официальный ресурс";const about=document.getElementById("about-nav");if(about)about.textContent=lang==="kk"?"Жоба туралы":"О проекте";const a=document.getElementById("legacy-tools");if(a)a.textContent=lang==="kk"?"Қосымша құралдар":"Дополнительные инструменты";const h=document.getElementById("section-title");if(h)h.textContent=labels.nature[lang==="kk"?1:0];const e=document.getElementById("entry-label");if(e)e.textContent=lang==="kk"?"Нені жеткізгіңіз келеді?":"Что вы хотите выразить?"};const m=document.getElementById("menu"),n=document.getElementById("nav");m.onclick=()=>m.setAttribute("aria-expanded",String(n.classList.toggle("open")));document.getElementById("lang").onclick=()=>{lang=lang==="kk"?"ru":"kk";try{localStorage.setItem("qz-language",lang)}catch{}sync()};'+(kind==="nature"?'n.querySelector("[data-section=nature]").setAttribute("aria-current","page");':'')+'sync()})();</script>';
  return p.replace("</body>",boot+"</body>");
 }
 export function integrateIndex(html){
@@ -103,6 +104,9 @@ export function integrateIndex(html){
  if(start<0||end<0)throw Error("Home renderer missing");
  let home=html.slice(start,end);for(const [route,url] of Object.entries(destinations))home=home.replaceAll('href="#'+route+'"','href="'+url+'"');
  html=html.slice(0,start)+home+html.slice(end);
+ // Add the standalone project description without changing any renderer or route.
+ html=html.replace('label(k)+\'</a>\').join("");$("disclaimer")','label(k)+\'</a>\').join("")+\'<a href="./about.html">\'+tr("О проекте","Жоба туралы")+\'</a>\';$("disclaimer")');
+ if(!html.includes('tr("О проекте","Жоба туралы")'))throw Error("About navigation not integrated");
  // Header brand always returns to the real home, clearing the tools flag.
  html=html.replace('class="brand" href="#home"','class="brand" href="./index.html#home"');
  return html;
